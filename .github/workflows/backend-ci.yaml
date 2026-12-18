@@ -138,6 +138,7 @@ jobs:
                     DATABASE_URL: "pgsql://postgres:postgres@localhost:${{ job.services.postgres.ports[5432] }}/testdb?serverVersion=14"
 
     integration-tests-mysql-redis:
+        if: github.repository_owner == 'ibexa'
         name: Redis + MySQL integration tests
         needs: tests
         services:
@@ -201,6 +202,7 @@ jobs:
                     TEST_IBEXA_MESSENGER_LOCK_DSN: "redis://localhost:${{ job.services.redis.ports[6379] }}/"
 
     integration-tests-mysql:
+        if: github.repository_owner == 'ibexa'
         name: MySQL integration tests (${{ matrix.php }}${{ !matrix.schema_builder_event && ', Doctrine Migrations' || '' }})
         needs: tests
 
