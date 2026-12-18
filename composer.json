@@ -81,6 +81,6 @@
         "allow-plugins": false
     },
     "replace": {
-        "ibexa/messenger": "*"
+        "ibexa/messenger": "^6.0"
     }
 }
