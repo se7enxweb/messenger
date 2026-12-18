@@ -1,12 +1,12 @@
 {
-    "name": "ibexa/messenger",
+    "name": "se7enxweb/messenger",
     "license": "proprietary",
     "type": "ibexa-bundle",
     "keywords": [
         "ibexa-dxp"
     ],
     "require": {
-        "php": ">=8.5",
+        "php": ">=8.4",
         "ibexa/core": "~6.0.x-dev",
         "ibexa/core-persistence": "~6.0.x-dev",
         "ibexa/doctrine-migrations": "~6.0.x-dev",
@@ -79,5 +79,8 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": false
+    },
+    "replace": {
+        "ibexa/messenger": "*"
     }
 }
