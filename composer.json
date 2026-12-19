@@ -18,6 +18,7 @@
         "deptrac/deptrac": "^4.6",
         "doctrine/doctrine-migrations-bundle": "^3.2",
         "matthiasnoback/symfony-dependency-injection-test": "^6.3",
+        "monolog/monolog": "^3.0",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
