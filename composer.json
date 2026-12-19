@@ -74,5 +74,7 @@
     },
     "replace": {
         "ibexa/messenger": "self.version"
-    }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }
