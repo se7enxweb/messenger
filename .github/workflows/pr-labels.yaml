@@ -6,5 +6,6 @@ on:
 
 jobs:
   caller:
+    if: github.repository_owner == 'ibexa'
     uses: ibexa/gh-workflows/.github/workflows/pr-label-reactor.yml@main
     secrets: inherit

@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Ibexa\Bundle\Messenger\Transport\Sender;
 
 use Ibexa\Contracts\Messenger\Transport\MessageProviderInterface;
-use function Ibexa\PolyfillPhp82\iterator_to_array;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
 use Symfony\Component\Messenger\Transport\Sender\SendersLocatorInterface;
@@ -38,7 +37,7 @@ final class SendersLocator implements SendersLocatorInterface
             yield from $this->inner->getSenders($envelope);
         }
 
-        $classes = iterator_to_array($this->messageProvider->getHandledClasses());
+        $classes = iterator_to_array($this->messageProvider->getHandledClasses(), false);
 
         foreach ($this->listTypes($envelope) as $type) {
             if (in_array($type, $classes, true)) {
