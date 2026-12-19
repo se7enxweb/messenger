@@ -1,40 +1,34 @@
 {
-    "name": "ibexa/messenger",
+    "name": "se7enxweb/messenger",
     "license": "proprietary",
     "type": "ibexa-bundle",
     "keywords": [
         "ibexa-dxp"
     ],
     "require": {
-        "php": ">=8.3",
-        "ibexa/core": "~5.0.x-dev",
-        "ibexa/core-persistence": "~5.0.x-dev",
-        "symfony/config": "^7.4",
-        "symfony/dependency-injection": "^7.4",
-        "symfony/doctrine-messenger": "^7.4",
-        "symfony/event-dispatcher": "^7.4",
-        "symfony/http-foundation": "^7.4",
-        "symfony/http-kernel": "^7.4",
-        "symfony/messenger": "^7.4",
-        "symfony/yaml": "^7.4",
-        "ibexa/doctrine-migrations": "~5.0.x-dev"
+        "php": ">=8.3 <8.8",
+        "se7enxweb/core-persistence": "^5.0.11.1",
+        "se7enxweb/doctrine-migrations": "^5.0.11.1",
+        "se7enxweb/exponential-platform-dxp-core": "^5.1.4",
+        "se7enxweb/synergy": "~7.4.28",
+        "symfony/doctrine-messenger": "^7.4"
     },
     "require-dev": {
         "dama/doctrine-test-bundle": "^8",
         "deptrac/deptrac": "^4.6",
         "doctrine/doctrine-migrations-bundle": "^3.2",
-        "ibexa/behat": "~5.0.x-dev",
-        "ibexa/code-style": "~2.3.1",
-        "ibexa/doctrine-schema": "~5.0.x-dev",
-        "ibexa/phpstan": "~5.0.x-dev",
-        "ibexa/rector": "~5.0.x-dev",
-        "ibexa/test-core": "~5.0.x-dev",
         "matthiasnoback/symfony-dependency-injection-test": "^6.3",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
         "phpunit/phpunit": "^12.5",
+        "se7enxweb/behat": "^5.0.11.1",
+        "se7enxweb/code-style": "^2.3.1.1",
+        "se7enxweb/doctrine-schema": "^5.0.11.1",
+        "se7enxweb/phpstan": "^5.0.11.1",
+        "se7enxweb/rector": "^5.0.11.1",
+        "se7enxweb/test-core": "^5.0.11.1",
         "symfony/amazon-sqs-messenger": "^7.4",
         "symfony/beanstalkd-messenger": "^7.4",
         "symfony/phpunit-bridge": "^7.4",
@@ -77,5 +71,8 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": false
+    },
+    "replace": {
+        "ibexa/messenger": "self.version"
     }
 }

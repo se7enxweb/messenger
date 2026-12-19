@@ -15,16 +15,23 @@ jobs:
             matrix:
                 php:
                     - '8.3'
+                    - '8.6'
         steps:
             - uses: actions/checkout@v7
 
-            - uses: ibexa/gh-workflows/actions/composer-install@main
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php }}
-                  gh-client-id: ${{ secrets.AUTOMATION_CLIENT_ID }}
-                  gh-client-secret: ${{ secrets.AUTOMATION_CLIENT_SECRET }}
-                  satis-network-key: ${{ secrets.SATIS_NETWORK_KEY }}
-                  satis-network-token: ${{ secrets.SATIS_NETWORK_TOKEN }}
+                  coverage: none
+                  extensions: pdo_sqlite, gd
+                  ini-values: memory_limit=-1
+                  tools: composer:v2, cs2pr
+
+            - name: Composer update (default security blocking)
+              run: |
+                  export COMPOSER_ROOT_VERSION="$(jq -r '.extra["branch-alias"]["dev-main"] // empty' composer.json)"
+                  composer update --no-progress --no-interaction
 
             - name: Run code style check
               shell: bash
@@ -42,13 +49,19 @@ jobs:
         steps:
             -   uses: actions/checkout@v7
 
-            -   uses: ibexa/gh-workflows/actions/composer-install@main
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
                 with:
                     php-version: ${{ matrix.php }}
-                    gh-client-id: ${{ secrets.AUTOMATION_CLIENT_ID }}
-                    gh-client-secret: ${{ secrets.AUTOMATION_CLIENT_SECRET }}
-                    satis-network-key: ${{ secrets.SATIS_NETWORK_KEY }}
-                    satis-network-token: ${{ secrets.SATIS_NETWORK_TOKEN }}
+                    coverage: none
+                    extensions: pdo_sqlite, gd
+                    ini-values: memory_limit=-1
+                    tools: composer:v2, cs2pr
+
+            -   name: Composer update (default security blocking)
+                run: |
+                    export COMPOSER_ROOT_VERSION="$(jq -r '.extra["branch-alias"]["dev-main"] // empty' composer.json)"
+                    composer update --no-progress --no-interaction
 
             -   name: Run deptrac
                 run: composer run-script deptrac
@@ -64,17 +77,24 @@ jobs:
                 php:
                     - '8.3'
                     - '8.4'
+                    - '8.6'
 
         steps:
             - uses: actions/checkout@v7
 
-            -   uses: ibexa/gh-workflows/actions/composer-install@main
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
                 with:
                     php-version: ${{ matrix.php }}
-                    gh-client-id: ${{ secrets.AUTOMATION_CLIENT_ID }}
-                    gh-client-secret: ${{ secrets.AUTOMATION_CLIENT_SECRET }}
-                    satis-network-key: ${{ secrets.SATIS_NETWORK_KEY }}
-                    satis-network-token: ${{ secrets.SATIS_NETWORK_TOKEN }}
+                    coverage: none
+                    extensions: pdo_sqlite, gd
+                    ini-values: memory_limit=-1
+                    tools: composer:v2, cs2pr
+
+            -   name: Composer update (default security blocking)
+                run: |
+                    export COMPOSER_ROOT_VERSION="$(jq -r '.extra["branch-alias"]["dev-main"] // empty' composer.json)"
+                    composer update --no-progress --no-interaction
 
             - name: Setup problem matchers for PHPUnit
               run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
@@ -110,6 +130,7 @@ jobs:
                 php:
                     - '8.3'
                     - '8.4'
+                    - '8.6'
                 schema_builder_event:
                     - true
                 # One more run, on the Doctrine Migrations install path.
@@ -120,14 +141,19 @@ jobs:
         steps:
             -   uses: actions/checkout@v7
 
-            -   uses: ibexa/gh-workflows/actions/composer-install@main
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
                 with:
                     php-version: ${{ matrix.php }}
-                    gh-client-id: ${{ secrets.AUTOMATION_CLIENT_ID }}
-                    gh-client-secret: ${{ secrets.AUTOMATION_CLIENT_SECRET }}
-                    satis-network-key: ${{ secrets.SATIS_NETWORK_KEY }}
-                    satis-network-token: ${{ secrets.SATIS_NETWORK_TOKEN }}
-                    php-extensions: pdo_pgsql, gd
+                    coverage: none
+                    extensions: pdo_pgsql, gd
+                    ini-values: memory_limit=-1
+                    tools: composer:v2, cs2pr
+
+            -   name: Composer update (default security blocking)
+                run: |
+                    export COMPOSER_ROOT_VERSION="$(jq -r '.extra["branch-alias"]["dev-main"] // empty' composer.json)"
+                    composer update --no-progress --no-interaction
 
             -   name: Setup problem matchers for PHPUnit
                 run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
@@ -175,18 +201,24 @@ jobs:
                 php:
                     - '8.3'
                     - '8.4'
+                    - '8.6'
 
         steps:
             -   uses: actions/checkout@v7
 
-            -   uses: ibexa/gh-workflows/actions/composer-install@main
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
                 with:
                     php-version: ${{ matrix.php }}
-                    gh-client-id: ${{ secrets.AUTOMATION_CLIENT_ID }}
-                    gh-client-secret: ${{ secrets.AUTOMATION_CLIENT_SECRET }}
-                    satis-network-key: ${{ secrets.SATIS_NETWORK_KEY }}
-                    satis-network-token: ${{ secrets.SATIS_NETWORK_TOKEN }}
-                    php-extensions: pdo_mysql, gd
+                    coverage: none
+                    extensions: pdo_mysql, gd
+                    ini-values: memory_limit=-1
+                    tools: composer:v2, cs2pr
+
+            -   name: Composer update (default security blocking)
+                run: |
+                    export COMPOSER_ROOT_VERSION="$(jq -r '.extra["branch-alias"]["dev-main"] // empty' composer.json)"
+                    composer update --no-progress --no-interaction
 
             -   run: composer require symfony/redis-messenger ^7.3
                 name: Install Redis messenger
@@ -232,6 +264,7 @@ jobs:
                 php:
                     - '8.3'
                     - '8.4'
+                    - '8.6'
                 schema_builder_event:
                     - true
                 # One more run, on the Doctrine Migrations install path.
@@ -242,14 +275,19 @@ jobs:
         steps:
             -   uses: actions/checkout@v7
 
-            -   uses: ibexa/gh-workflows/actions/composer-install@main
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
                 with:
                     php-version: ${{ matrix.php }}
-                    gh-client-id: ${{ secrets.AUTOMATION_CLIENT_ID }}
-                    gh-client-secret: ${{ secrets.AUTOMATION_CLIENT_SECRET }}
-                    satis-network-key: ${{ secrets.SATIS_NETWORK_KEY }}
-                    satis-network-token: ${{ secrets.SATIS_NETWORK_TOKEN }}
-                    php-extensions: pdo_mysql, gd
+                    coverage: none
+                    extensions: pdo_mysql, gd
+                    ini-values: memory_limit=-1
+                    tools: composer:v2, cs2pr
+
+            -   name: Composer update (default security blocking)
+                run: |
+                    export COMPOSER_ROOT_VERSION="$(jq -r '.extra["branch-alias"]["dev-main"] // empty' composer.json)"
+                    composer update --no-progress --no-interaction
 
             -   name: Setup problem matchers for PHPUnit
                 run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
