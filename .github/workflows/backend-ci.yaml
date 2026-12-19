@@ -178,7 +178,7 @@ jobs:
                 ports:
                     - 6379
             mysql:
-                image: ghcr.io/ibexa/core/mysql
+                image: mysql:8.0
                 ports:
                     - 3306/tcp
                 env:
@@ -240,7 +240,7 @@ jobs:
 
         services:
             mysql:
-                image: ghcr.io/ibexa/core/mysql
+                image: mysql:8.0
                 ports:
                     - 3306/tcp
                 env:
