@@ -10,7 +10,7 @@
         "se7enxweb/core-persistence": "^5.0.11.1",
         "se7enxweb/doctrine-migrations": "^5.0.11.1",
         "se7enxweb/exponential-platform-dxp-core": "^5.1.4",
-        "se7enxweb/synergy": "~7.4.28",
+        "se7enxweb/synergy": "~7.4.29",
         "symfony/doctrine-messenger": "^7.4"
     },
     "require-dev": {
@@ -18,7 +18,6 @@
         "deptrac/deptrac": "^4.6",
         "doctrine/doctrine-migrations-bundle": "^3.2",
         "matthiasnoback/symfony-dependency-injection-test": "^6.3",
-        "monolog/monolog": "^3.0",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
