@@ -10,17 +10,15 @@ namespace Ibexa\Tests\Integration\Messenger;
 
 use Ibexa\Contracts\Messenger\Stamp\SiteAccessStamp;
 use Ibexa\Contracts\Test\Core\IbexaKernelTestCase;
-use Ibexa\Core\MVC\Symfony\Event\ScopeChangeEvent;
-use Ibexa\Core\MVC\Symfony\MVCEvents;
 use Ibexa\Core\MVC\Symfony\SiteAccess;
 use Ibexa\Core\MVC\Symfony\SiteAccess\SiteAccessService;
 use Ibexa\Core\MVC\Symfony\SiteAccess\SiteAccessServiceInterface;
 use Ibexa\Tests\Integration\Messenger\Stubs\FooMessage;
 use Ibexa\Tests\Integration\Messenger\Stubs\FooMessageHandler;
+use Ibexa\Tests\Integration\Messenger\Stubs\ScopeChangeEventRecorder;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DeduplicateStamp;
@@ -37,7 +35,7 @@ final class MessageBusTest extends IbexaKernelTestCase
 
     private SiteAccessService $siteAccessService;
 
-    private EventDispatcherInterface $eventDispatcher;
+    private ScopeChangeEventRecorder $scopeChangeEventRecorder;
 
     protected function setUp(): void
     {
@@ -50,9 +48,7 @@ final class MessageBusTest extends IbexaKernelTestCase
         self::assertInstanceOf(SiteAccessService::class, $siteAccessService);
         $this->siteAccessService = $siteAccessService;
 
-        $eventDispatcher = self::getContainer()->get('event_dispatcher');
-        self::assertInstanceOf(EventDispatcherInterface::class, $eventDispatcher);
-        $this->eventDispatcher = $eventDispatcher;
+        $this->scopeChangeEventRecorder = $core->getServiceByClassName(ScopeChangeEventRecorder::class);
 
         // Clear any SiteAccess set by the kernel to prevent the subscriber from stamping
         // envelopes with a SiteAccess name that may not exist in the provider.
@@ -169,13 +165,7 @@ final class MessageBusTest extends IbexaKernelTestCase
      */
     public function testConsumingMessageWithSiteAccessStampTriggersScopeChange(): void
     {
-        $capturedEvents = [];
-        $this->eventDispatcher->addListener(
-            MVCEvents::CONFIG_SCOPE_CHANGE,
-            static function (ScopeChangeEvent $event) use (&$capturedEvents): void {
-                $capturedEvents[] = $event;
-            },
-        );
+        $this->scopeChangeEventRecorder->reset();
 
         $envelope = new Envelope(new FooMessage(), [
             new ReceivedStamp('test'),
@@ -184,6 +174,7 @@ final class MessageBusTest extends IbexaKernelTestCase
 
         $this->bus->dispatch($envelope);
 
+        $capturedEvents = $this->scopeChangeEventRecorder->getEvents();
         self::assertCount(1, $capturedEvents);
         self::assertSame('__default_site_access__', $capturedEvents[0]->getSiteAccess()->name);
     }
@@ -194,13 +185,7 @@ final class MessageBusTest extends IbexaKernelTestCase
      */
     public function testConsumingMessageWithoutSiteAccessStampDoesNotTriggerScopeChange(): void
     {
-        $scopeChangeTriggered = false;
-        $this->eventDispatcher->addListener(
-            MVCEvents::CONFIG_SCOPE_CHANGE,
-            static function () use (&$scopeChangeTriggered): void {
-                $scopeChangeTriggered = true;
-            },
-        );
+        $this->scopeChangeEventRecorder->reset();
 
         $envelope = new Envelope(new FooMessage(), [
             new ReceivedStamp('test'),
@@ -208,7 +193,7 @@ final class MessageBusTest extends IbexaKernelTestCase
 
         $this->bus->dispatch($envelope);
 
-        self::assertFalse($scopeChangeTriggered);
+        self::assertSame([], $this->scopeChangeEventRecorder->getEvents());
     }
 
     /**
@@ -238,17 +223,12 @@ final class MessageBusTest extends IbexaKernelTestCase
         self::assertNull($this->siteAccessService->getCurrent());
 
         // 4. Re-dispatch as received and verify scope change event fires
-        $capturedEvents = [];
-        $this->eventDispatcher->addListener(
-            MVCEvents::CONFIG_SCOPE_CHANGE,
-            static function (ScopeChangeEvent $event) use (&$capturedEvents): void {
-                $capturedEvents[] = $event;
-            },
-        );
+        $this->scopeChangeEventRecorder->reset();
 
         $envelope = Envelope::wrap($envelope, [new ReceivedStamp('test')]);
         $this->bus->dispatch($envelope);
 
+        $capturedEvents = $this->scopeChangeEventRecorder->getEvents();
         self::assertCount(1, $capturedEvents);
         self::assertSame('__default_site_access__', $capturedEvents[0]->getSiteAccess()->name);
     }
