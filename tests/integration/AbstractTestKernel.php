@@ -18,6 +18,7 @@ use Ibexa\Contracts\Test\Core\IbexaTestKernel;
 use Ibexa\Core\MVC\Symfony\SiteAccess\SiteAccessServiceInterface;
 use Ibexa\Tests\Integration\Messenger\Stubs\FailingOnceMessageHandler;
 use Ibexa\Tests\Integration\Messenger\Stubs\FooMessageHandler;
+use Ibexa\Tests\Integration\Messenger\Stubs\ScopeChangeEventRecorder;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
@@ -55,6 +56,7 @@ abstract class AbstractTestKernel extends IbexaTestKernel
         yield FooMessageHandler::class;
         yield FailingOnceMessageHandler::class;
         yield SiteAccessServiceInterface::class;
+        yield ScopeChangeEventRecorder::class;
     }
 
     protected static function getExposedServicesById(): iterable
