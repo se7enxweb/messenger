@@ -126,33 +126,72 @@ final class MessageBusTest extends IbexaKernelTestCase
         self::assertCount(1, $this->fooHandler->getHandledMessages());
     }
 
-    public function testWaitingMessagesAreCountedByCommand(): void
+    /**
+     * On PostgreSQL the receiver remembers that the queue was empty and then waits for a notification. A worker has to
+     * find messages that were sent in between without one.
+     */
+    public function testAWorkerFindsMessagesSentAfterTheQueueWasEmpty(): void
     {
         $this->getMessagesFromReceiver();
         $this->bus->dispatch(new FooMessage());
+
+        $this->executeCommand([
+            'command' => 'messenger:consume',
+            'receivers' => ['ibexa.messenger.transport'],
+            '--bus' => 'ibexa.messenger.bus',
+            '--time-limit' => 3,
+        ]);
+
+        self::assertCount(1, $this->fooHandler->getHandledMessages());
+    }
+
+    public function testWaitingMessagesAreCountedByCommand(): void
+    {
+        // The receiver is not asked before: see the test above
+        $countBefore = $this->countWaitingMessages();
+        $this->bus->dispatch(new FooMessage());
         $this->bus->dispatch(new FooMessage());
 
+        self::assertSame($countBefore + 2, $this->countWaitingMessages());
+
+        // Leaves nothing for the next test
+        self::assertCount($countBefore + 2, $this->getMessagesFromReceiver());
+    }
+
+    private function countWaitingMessages(): int
+    {
+        $json = $this->executeCommand([
+            'command' => 'messenger:stats',
+            'transport_names' => ['ibexa.messenger.transport'],
+            '--format' => 'json',
+        ]);
+        $stats = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($stats);
+        self::assertIsArray($stats['transports']);
+        self::assertSame(['ibexa.messenger.transport'], array_keys($stats['transports']));
+        $transport = $stats['transports']['ibexa.messenger.transport'];
+        self::assertIsArray($transport);
+        self::assertIsInt($transport['count']);
+
+        return $transport['count'];
+    }
+
+    /**
+     * @param array<string, int|string|list<string>> $input
+     */
+    private function executeCommand(array $input): string
+    {
         $kernel = self::getContainer()->get('kernel');
         self::assertInstanceOf(AbstractTestKernel::class, $kernel);
         $application = new Application($kernel);
         $application->setAutoExit(false);
         $output = new BufferedOutput();
 
-        $exitCode = $application->run(new ArrayInput([
-            'command' => 'messenger:stats',
-            'transport_names' => ['ibexa.messenger.transport'],
-            '--format' => 'json',
-        ]), $output);
+        $exitCode = $application->run(new ArrayInput($input), $output);
+        $text = $output->fetch();
+        self::assertSame(0, $exitCode, $text);
 
-        $json = $output->fetch();
-        self::assertSame(0, $exitCode, $json);
-        self::assertSame(
-            ['transports' => ['ibexa.messenger.transport' => ['count' => 2]]],
-            json_decode($json, true, 512, JSON_THROW_ON_ERROR)
-        );
-
-        // Leaves nothing for the next test
-        self::assertCount(2, $this->getMessagesFromReceiver());
+        return $text;
     }
 
     /**
