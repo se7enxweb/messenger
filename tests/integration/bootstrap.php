@@ -16,6 +16,11 @@ require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 chdir(dirname(__DIR__, 2));
 
+// The Bootstrapper works with SQL. MongoDB gets its data when a kernel boots, see MongoDbTestKernel
+if (str_starts_with((string)($_ENV['DATABASE_URL'] ?? getenv('DATABASE_URL')), 'mongodb')) {
+    return;
+}
+
 $kernelClass = (static function (): string {
     if (!isset($_SERVER['KERNEL_CLASS']) && !isset($_ENV['KERNEL_CLASS'])) {
         throw new LogicException(
