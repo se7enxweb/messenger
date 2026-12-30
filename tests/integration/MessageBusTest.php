@@ -19,6 +19,7 @@ use Ibexa\Tests\Integration\Messenger\Stubs\FooMessage;
 use Ibexa\Tests\Integration\Messenger\Stubs\FooMessageHandler;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Envelope;
@@ -123,6 +124,35 @@ final class MessageBusTest extends IbexaKernelTestCase
 
         $application->run($input, new NullOutput());
         self::assertCount(1, $this->fooHandler->getHandledMessages());
+    }
+
+    public function testWaitingMessagesAreCountedByCommand(): void
+    {
+        $this->getMessagesFromReceiver();
+        $this->bus->dispatch(new FooMessage());
+        $this->bus->dispatch(new FooMessage());
+
+        $kernel = self::getContainer()->get('kernel');
+        self::assertInstanceOf(AbstractTestKernel::class, $kernel);
+        $application = new Application($kernel);
+        $application->setAutoExit(false);
+        $output = new BufferedOutput();
+
+        $exitCode = $application->run(new ArrayInput([
+            'command' => 'messenger:stats',
+            'transport_names' => ['ibexa.messenger.transport'],
+            '--format' => 'json',
+        ]), $output);
+
+        $json = $output->fetch();
+        self::assertSame(0, $exitCode, $json);
+        self::assertSame(
+            ['transports' => ['ibexa.messenger.transport' => ['count' => 2]]],
+            json_decode($json, true, 512, JSON_THROW_ON_ERROR)
+        );
+
+        // Leaves nothing for the next test
+        self::assertCount(2, $this->getMessagesFromReceiver());
     }
 
     /**
