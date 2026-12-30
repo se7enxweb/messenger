@@ -29,7 +29,7 @@ use Symfony\Component\Messenger\Transport\TransportInterface;
 final readonly class TransportFactory implements TransportFactoryInterface
 {
     /**
-     * @param \Symfony\Component\Messenger\Transport\TransportFactoryInterface<\Symfony\Component\Messenger\Transport\TransportInterface> $doctrineFactory
+     * @param TransportFactoryInterface<TransportInterface> $doctrineFactory
      */
     public function __construct(
         private TransportFactoryInterface $doctrineFactory,
@@ -37,6 +37,9 @@ final readonly class TransportFactory implements TransportFactoryInterface
         private ConnectionProvider $connectionProvider
     ) {}
 
+    /**
+     * @param array<mixed> $options
+     */
     public function createTransport(
         #[SensitiveParameter]
         string $dsn,
@@ -60,17 +63,25 @@ final readonly class TransportFactory implements TransportFactoryInterface
 
         parse_str($parts['query'] ?? '', $query);
         $settings = $query + $options;
+        $queueName = $settings['queue_name'] ?? 'default';
+        $redeliverTimeout = $settings['redeliver_timeout'] ?? 3600;
+        if (!is_scalar($queueName) || !is_numeric($redeliverTimeout)) {
+            throw new TransportException('The message queue needs a text as queue_name and a number as redeliver_timeout.');
+        }
         $mongoDb = $this->connectionProvider->getConnection($connection);
 
         return new Transport(
             $mongoDb,
             new IdGenerator($mongoDb),
             $serializer,
-            (string)($settings['queue_name'] ?? 'default'),
-            (int)($settings['redeliver_timeout'] ?? 3600)
+            (string)$queueName,
+            (int)$redeliverTimeout
         );
     }
 
+    /**
+     * @param array<mixed> $options
+     */
     public function supports(
         #[SensitiveParameter]
         string $dsn,

@@ -68,7 +68,7 @@ final readonly class Transport implements
     }
 
     /**
-     * @return list<\Symfony\Component\Messenger\Envelope>
+     * @return list<Envelope>
      */
     public function get(int $fetchSize = 1): iterable
     {
@@ -120,7 +120,7 @@ final readonly class Transport implements
     }
 
     /**
-     * @return iterable<\Symfony\Component\Messenger\Envelope>
+     * @return iterable<Envelope>
      */
     public function all(?int $limit = null): iterable
     {
@@ -137,6 +137,9 @@ final readonly class Transport implements
 
     public function find(mixed $id): ?Envelope
     {
+        if (!is_numeric($id)) {
+            return null;
+        }
         $message = $this->guard(fn (): ?array => $this->connection->findOne(
             Collections::MESSAGES,
             ['id' => (int)$id, 'queue_name' => $this->queueName]
@@ -148,7 +151,7 @@ final readonly class Transport implements
     /**
      * Finding and marking is one step on the server, so two workers never get the same message.
      *
-     * @return array<string, mixed>|null
+     * @return array<mixed>|null
      */
     private function takeNext(): ?array
     {
@@ -189,21 +192,44 @@ final readonly class Transport implements
     }
 
     /**
-     * @param array<string, mixed> $message
+     * @param array<mixed> $message
      */
     private function createEnvelope(array $message): Envelope
     {
-        $encoded = [
-            'body' => $message['body'],
-            'headers' => json_decode($message['headers'], true, 512, JSON_THROW_ON_ERROR),
-        ];
-        $stamps = [new ReceivedStamp($message['id']), new TransportMessageIdStamp($message['id'])];
+        $id = $message['id'] ?? null;
+        $body = $message['body'] ?? null;
+        $headers = $message['headers'] ?? null;
+        if (!is_int($id) || !is_string($body) || !is_string($headers)) {
+            throw new TransportException('The queue contains a message without a valid id, body or headers.');
+        }
+        $encoded = ['body' => $body, 'headers' => $this->decodeHeaders($headers)];
+        $stamps = [new ReceivedStamp($id), new TransportMessageIdStamp($id)];
 
         try {
             return $this->serializer->decode($encoded)->withoutAll(TransportMessageIdStamp::class)->with(...$stamps);
         } catch (MessageDecodingFailedException $e) {
             return MessageDecodingFailedException::wrap($encoded, $e->getMessage(), $e->getCode(), $e)->with(...$stamps);
         }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function decodeHeaders(string $json): array
+    {
+        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($decoded)) {
+            throw new TransportException('The headers of a message in the queue are not a list of names and values.');
+        }
+        $headers = [];
+        foreach ($decoded as $name => $value) {
+            if (!is_scalar($value)) {
+                throw new TransportException(sprintf('The header "%s" of a message in the queue has no text.', $name));
+            }
+            $headers[(string)$name] = (string)$value;
+        }
+
+        return $headers;
     }
 
     private function getReceivedId(Envelope $envelope): int
@@ -220,7 +246,7 @@ final readonly class Transport implements
     /**
      * @template T
      *
-     * @param \Closure(): T $call
+     * @param Closure(): T $call
      *
      * @return T
      */

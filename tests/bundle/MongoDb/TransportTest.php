@@ -137,6 +137,9 @@ final class TransportTest extends TestCase
         $message = $envelope->getMessage();
         self::assertInstanceOf(stdClass::class, $message);
 
-        return $message->text;
+        $text = $message->text;
+        self::assertIsString($text);
+
+        return $text;
     }
 }

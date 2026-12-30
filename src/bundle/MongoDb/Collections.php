@@ -20,6 +20,9 @@ final class Collections implements CollectionProvider
     public const string MESSAGES = 'ibexa_messenger_messages';
     public const string LOCKS = 'ibexa_messenger_lock_keys';
 
+    /**
+     * @return array<string, array{counter: string|null, fields: array<string, array{0: string, 1: mixed, 2?: bool}>, indexes: array<string, array{string[], bool}>}>
+     */
     public function getCollections(): array
     {
         return [
