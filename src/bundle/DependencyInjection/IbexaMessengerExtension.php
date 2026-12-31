@@ -95,7 +95,8 @@ final class IbexaMessengerExtension extends ConfigurableExtension implements Pre
                     'dirs' => [
                         __DIR__ . '/../../',
                     ],
-                    'excluded_dirs' => ['Behat'],
+                    // The extraction reads every class, and those for MongoDB need a newer doctrine-schema
+                    'excluded_dirs' => ['Behat', 'MongoDb'],
                     'output_dir' => __DIR__ . '/../Resources/translations/',
                     'output_format' => 'xliff',
                 ],
