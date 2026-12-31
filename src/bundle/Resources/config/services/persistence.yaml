@@ -5,6 +5,3 @@ services:
         public: false
 
     Ibexa\Bundle\Messenger\EventSubscriber\BuildSchemaSubscriber: ~
-
-    Ibexa\Bundle\Messenger\MongoDb\Collections:
-        tags: [ibexa.mongodb.collections]

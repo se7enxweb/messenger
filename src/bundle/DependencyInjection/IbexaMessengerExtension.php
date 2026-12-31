@@ -12,6 +12,8 @@ use Ibexa\Bundle\Messenger\Middleware\SiteAccessMiddleware;
 use Ibexa\Bundle\Messenger\Middleware\SudoMiddleware;
 use Ibexa\Bundle\Messenger\Middleware\UserPermissionMiddleware;
 use Ibexa\Contracts\Messenger\Transport\MessageProviderInterface;
+use Ibexa\Core\Persistence\Legacy\MongoDb\ConnectionProvider;
+use Ibexa\DoctrineSchema\MongoDb\CollectionProvider;
 use LogicException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -59,6 +61,11 @@ final class IbexaMessengerExtension extends ConfigurableExtension implements Pre
 
         $loader->load('services.yaml');
 
+        // Older versions of the core and of doctrine-schema, which this package also works with, know no MongoDB
+        if (class_exists(ConnectionProvider::class) && interface_exists(CollectionProvider::class)) {
+            $loader->load('mongodb.yaml');
+        }
+
         $phpLoader = new PhpFileLoader(
             $container,
             new FileLocator(__DIR__ . '/../Resources/config')
@@ -88,7 +95,8 @@ final class IbexaMessengerExtension extends ConfigurableExtension implements Pre
                     'dirs' => [
                         __DIR__ . '/../../',
                     ],
-                    'excluded_dirs' => ['Behat'],
+                    // The extraction reads every class, and those for MongoDB need a newer doctrine-schema
+                    'excluded_dirs' => ['Behat', 'MongoDb'],
                     'output_dir' => __DIR__ . '/../Resources/translations/',
                     'output_format' => 'xliff',
                 ],

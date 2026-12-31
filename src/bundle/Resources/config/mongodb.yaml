@@ -1,0 +1,16 @@
+# Only loaded when the installed core can keep the content in MongoDB
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    Ibexa\Bundle\Messenger\MongoDb\Collections:
+        tags: [ibexa.mongodb.collections]
+
+    ibexa.messenger.lock_store.mongodb:
+        class: Symfony\Component\Lock\PersistingStoreInterface
+        factory: [Ibexa\Bundle\Messenger\MongoDb\LockStoreFactory, create]
+        arguments: ['@ibexa.persistence.connection']
+        tags:
+            - { name: ibexa.mongodb.replaces, service: 'ibexa.messenger.lock_store.dbal' }
