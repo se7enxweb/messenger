@@ -18,11 +18,13 @@ use Ibexa\Tests\Integration\Messenger\Stubs\FooMessageHandler;
 use Ibexa\Tests\Integration\Messenger\Stubs\ScopeChangeEventRecorder;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DeduplicateStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Symfony\Component\Messenger\Transport\Receiver\ReceiverInterface;
 
 final class MessageBusTest extends IbexaKernelTestCase
@@ -119,6 +121,87 @@ final class MessageBusTest extends IbexaKernelTestCase
 
         $application->run($input, new NullOutput());
         self::assertCount(1, $this->fooHandler->getHandledMessages());
+    }
+
+    /**
+     * On PostgreSQL the receiver remembers that the queue was empty and then waits for a notification. A worker has to
+     * find messages that were sent in between without one.
+     */
+    public function testAWorkerFindsMessagesSentAfterTheQueueWasEmpty(): void
+    {
+        $this->getMessagesFromReceiver();
+        $this->bus->dispatch(new FooMessage());
+
+        $this->executeCommand([
+            'command' => 'messenger:consume',
+            'receivers' => ['ibexa.messenger.transport'],
+            '--bus' => 'ibexa.messenger.bus',
+            '--time-limit' => 3,
+        ]);
+
+        self::assertCount(1, $this->fooHandler->getHandledMessages());
+    }
+
+    public function testWaitingMessagesAreCountedByCommand(): void
+    {
+        // The receiver is not asked before: see the test above. The count does not have to start at 0: before Redis 7
+        // the transport also counts the message delivered last, as long as it is still in the stream.
+        $countBefore = $this->countWaitingMessages();
+        $sentIds = [
+            $this->getTransportMessageId($this->bus->dispatch(new FooMessage())),
+            $this->getTransportMessageId($this->bus->dispatch(new FooMessage())),
+        ];
+
+        $countAfterSending = $this->countWaitingMessages();
+        self::assertSame($countBefore + 2, $countAfterSending);
+
+        $receivedIds = array_map($this->getTransportMessageId(...), $this->getMessagesFromReceiver());
+        self::assertEqualsCanonicalizing($sentIds, $receivedIds, 'Exactly the two sent messages are given out.');
+        self::assertLessThan($countAfterSending, $this->countWaitingMessages(), 'Handled messages are no longer counted.');
+    }
+
+    private function getTransportMessageId(Envelope $envelope): string
+    {
+        $id = $envelope->last(TransportMessageIdStamp::class)?->getId();
+        self::assertIsScalar($id);
+
+        return (string)$id;
+    }
+
+    private function countWaitingMessages(): int
+    {
+        $json = $this->executeCommand([
+            'command' => 'messenger:stats',
+            'transport_names' => ['ibexa.messenger.transport'],
+            '--format' => 'json',
+        ]);
+        $stats = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($stats);
+        self::assertIsArray($stats['transports']);
+        self::assertSame(['ibexa.messenger.transport'], array_keys($stats['transports']));
+        $transport = $stats['transports']['ibexa.messenger.transport'];
+        self::assertIsArray($transport);
+        self::assertIsInt($transport['count']);
+
+        return $transport['count'];
+    }
+
+    /**
+     * @param array<string, int|string|list<string>> $input
+     */
+    private function executeCommand(array $input): string
+    {
+        $kernel = self::getContainer()->get('kernel');
+        self::assertInstanceOf(AbstractTestKernel::class, $kernel);
+        $application = new Application($kernel);
+        $application->setAutoExit(false);
+        $output = new BufferedOutput();
+
+        $exitCode = $application->run(new ArrayInput($input), $output);
+        $text = $output->fetch();
+        self::assertSame(0, $exitCode, $text);
+
+        return $text;
     }
 
     /**
