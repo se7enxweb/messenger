@@ -26,6 +26,7 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DeduplicateStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Symfony\Component\Messenger\Transport\Receiver\ReceiverInterface;
 
 final class MessageBusTest extends IbexaKernelTestCase
@@ -147,15 +148,28 @@ final class MessageBusTest extends IbexaKernelTestCase
 
     public function testWaitingMessagesAreCountedByCommand(): void
     {
-        // The receiver is not asked before: see the test above
+        // The receiver is not asked before: see the test above. The count does not have to start at 0: before Redis 7
+        // the transport also counts the message delivered last, as long as it is still in the stream.
         $countBefore = $this->countWaitingMessages();
-        $this->bus->dispatch(new FooMessage());
-        $this->bus->dispatch(new FooMessage());
+        $sentIds = [
+            $this->getTransportMessageId($this->bus->dispatch(new FooMessage())),
+            $this->getTransportMessageId($this->bus->dispatch(new FooMessage())),
+        ];
 
-        self::assertSame($countBefore + 2, $this->countWaitingMessages());
+        $countAfterSending = $this->countWaitingMessages();
+        self::assertSame($countBefore + 2, $countAfterSending);
 
-        // Leaves nothing for the next test
-        self::assertCount($countBefore + 2, $this->getMessagesFromReceiver());
+        $receivedIds = array_map($this->getTransportMessageId(...), $this->getMessagesFromReceiver());
+        self::assertEqualsCanonicalizing($sentIds, $receivedIds, 'Exactly the two sent messages are given out.');
+        self::assertLessThan($countAfterSending, $this->countWaitingMessages(), 'Handled messages are no longer counted.');
+    }
+
+    private function getTransportMessageId(Envelope $envelope): string
+    {
+        $id = $envelope->last(TransportMessageIdStamp::class)?->getId();
+        self::assertIsScalar($id);
+
+        return (string)$id;
     }
 
     private function countWaitingMessages(): int
