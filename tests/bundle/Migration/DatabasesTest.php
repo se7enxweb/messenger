@@ -186,7 +186,7 @@ final class DatabasesTest extends TestCase
 
         return array_map(
             static fn (Table $table): string => strtolower($table->getName()),
-            $schema->getTables()
+            array_values($schema->getTables())
         );
     }
 }
