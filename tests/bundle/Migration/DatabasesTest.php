@@ -95,7 +95,7 @@ final class DatabasesTest extends TestCase
             $migration->up($schema);
 
             self::assertEqualsCanonicalizing(
-                array_diff($this->getTableNames(), [$existing]),
+                array_values(array_diff($this->getTableNames(), [$existing])),
                 $this->getCreatedTables($migration)
             );
         }
